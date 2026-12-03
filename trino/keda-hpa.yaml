@@ -1,0 +1,50 @@
+
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: trino-worker-autoscaler
+  namespace: trino
+
+spec:
+  scaleTargetRef:
+    name: trino-worker
+
+  minReplicaCount: 1
+  maxReplicaCount: 3
+
+  pollingInterval: 15
+  cooldownPeriod: 300
+
+  triggers:
+    - type: prometheus
+      metricType: Value
+      metadata:
+        serverAddress: http://prometheus.monitoring.svc.cluster.local:9090
+        metricName: trino_completed_queries_per_minute
+        query: |
+          sum(increase(trino_execution_name_QueryManager_CompletedQueries[1m]))
+        threshold: "5"
+        ignoreNullValues: "false"
+
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 30
+            - type: Percent
+              value: 100
+              periodSeconds: 30
+          selectPolicy: Max
+
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+          selectPolicy: Min
+

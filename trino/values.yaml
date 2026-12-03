@@ -1,0 +1,22 @@
+# Trino Helm values (chart 1.45.0 / Trino 484). Release name must be "trino" so that:
+server:
+  workers: 1              # no workers yet, because Karpenter isn't installed
+
+jmx:
+  enabled: false
+  exporter:
+    enabled: false     # not needed
+
+worker:
+  jvm:
+    maxHeapSize: "2G"
+  resources:
+    requests: { cpu: "500m", memory: "3Gi" }
+    limits:   { cpu: "1",    memory: "3Gi" }
+  gracefulShutdown:
+    enabled: true
+    gracePeriodSeconds: 120
+  terminationGracePeriodSeconds: 240
+
+serviceMonitor:
+  enabled: true         # turn on later, after Prometheus is installed
